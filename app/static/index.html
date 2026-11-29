@@ -1,13 +1,53 @@
 <!doctype html>
-<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#111114"><title>ARC — личный архив</title>
+<html lang="ru">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#080809"><title>ARC — личный медиаархив</title>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#080809;color:#f4f4f5;font:15px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}header{position:sticky;top:0;z-index:3;background:#080809ed;backdrop-filter:blur(16px);padding:18px max(16px,calc((100vw - 1200px)/2));border-bottom:1px solid #202024}.head{display:flex;align-items:center;justify-content:space-between;gap:12px}h1{font-size:24px;margin:0}p{color:#999;margin:6px 0 0}.wrap{max-width:1200px;margin:auto;padding:18px 14px}.tools{display:flex;gap:10px;align-items:center;justify-content:space-between;margin-bottom:16px;flex-wrap:wrap}.tools span{color:#aaa}button,input{font:inherit;border:1px solid #36363e;border-radius:10px;padding:11px 14px;background:#202027;color:#fff}button{cursor:pointer;background:#7858f5;border:0;font-weight:600}.secondary{background:#242429}.tools .active{background:#7858f5}.grid{column-count:2;column-gap:10px}.item{position:relative;display:inline-block;width:100%;margin:0 0 10px;break-inside:avoid;overflow:hidden;border:0;border-radius:0;background:transparent}.item img,.item video{width:100%;height:auto;max-height:620px;object-fit:cover;display:block;background:transparent;border:0;border-radius:0}.file{min-height:145px;display:grid;place-items:center;font-size:38px;color:#aaa;background:#17171b;text-decoration:none}.meta{padding:7px 3px 4px}.name{overflow-wrap:anywhere;font-size:13px}.sub{color:#999;font-size:11px;margin-top:5px}.favorite{position:absolute;right:8px;bottom:44px;width:38px;height:38px;padding:0;display:grid;place-items:center;border:0;border-radius:50%;background:#09090a99;color:#fff;backdrop-filter:blur(8px)}.favorite svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.favorite.is-favorite{color:#ff4668}.favorite.is-favorite svg{fill:#ff4668}.login{min-height:100dvh;display:grid;place-items:center;padding:20px}.panel{width:min(380px,100%);background:#202027;border:1px solid #33333b;border-radius:18px;padding:24px}.panel h1{margin-bottom:8px}.panel input{width:100%;margin:16px 0 10px}.panel button{width:100%}.error{color:#ff8585;min-height:20px;font-size:13px}.empty{column-span:all;text-align:center;padding:70px 20px;color:#999}.hidden{display:none!important}@media(min-width:700px){.grid{column-count:3;column-gap:14px}.item{margin-bottom:14px}}@media(max-width:380px){.wrap{padding:14px 7px}.grid{column-gap:7px}.item{margin-bottom:7px}}
-</style></head>
+*{box-sizing:border-box}
+:root{color-scheme:dark}
+body{margin:0;background:#080809;color:#f5f5f7;font:16px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+button,input{font:inherit}
+header{position:sticky;top:0;z-index:5;background:rgba(8,8,9,.94);backdrop-filter:blur(18px);border-bottom:1px solid #25252a;padding:15px max(14px,calc((100vw - 1100px)/2))}
+.head{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.brand{font-size:27px;font-weight:850;letter-spacing:-.7px}.subtitle{margin-top:3px;color:#96969e;font-size:14px}
+button{border:0;border-radius:13px;padding:12px 16px;color:#fff;background:#7657f4;font-weight:700;cursor:pointer}
+.secondary{background:#242429}
+.wrap{width:min(1100px,100%);margin:0 auto;padding:16px 12px 32px}
+.tools{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:15px}
+.count{color:#aaa;font-size:14px;white-space:nowrap}
+.actions{display:flex;gap:8px}.actions button{padding:11px 13px;font-size:14px;white-space:nowrap}
+.actions .active{background:#7657f4}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.card{position:relative;min-width:0;overflow:hidden;border-radius:13px;background:#141418;aspect-ratio:4/3}
+.frame{display:block;width:100%;height:100%;position:relative;background:#141418}
+.frame img{display:block;width:100%;height:100%;object-fit:contain}
+.pending{display:grid;place-items:center;width:100%;height:100%;background:linear-gradient(145deg,#19191e,#101013);color:#fff;text-decoration:none}
+.play{width:54px;height:54px;border-radius:50%;display:grid;place-items:center;background:#ffffff20;backdrop-filter:blur(8px)}
+.play svg{width:24px;height:24px;fill:white;margin-left:3px}
+.file{font-size:34px}
+.favorite{position:absolute;z-index:2;right:8px;top:8px;width:36px;height:36px;padding:0;border-radius:50%;display:grid;place-items:center;background:rgba(8,8,10,.62);color:#fff;backdrop-filter:blur(8px)}
+.favorite svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.favorite.is-favorite{color:#ff496b}.favorite.is-favorite svg{fill:#ff496b}
+.empty{grid-column:1/-1;text-align:center;padding:65px 15px;color:#999}
+.login{min-height:100dvh;display:grid;place-items:center;padding:20px}
+.panel{width:min(380px,100%);padding:24px;border-radius:18px;background:#202027}
+.panel h1{margin:0;font-size:28px}.panel p{color:#999;margin:6px 0 18px}
+.panel input{width:100%;padding:13px;border:1px solid #393941;border-radius:11px;background:#111114;color:white;margin-bottom:10px}
+.panel button{width:100%}.error{min-height:20px;color:#ff8585;font-size:13px;margin-top:8px}
+.hidden{display:none!important}
+@media(min-width:700px){.grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}.card{border-radius:15px}.wrap{padding-top:22px}}
+@media(max-width:380px){header{padding-left:11px;padding-right:11px}.wrap{padding-left:8px;padding-right:8px}.tools{align-items:flex-start;flex-direction:column}.actions{width:100%}.actions button{flex:1}.grid{gap:7px}.card{border-radius:10px}.brand{font-size:24px}}
+</style>
+</head>
 <body>
 <section id="login" class="login"><div class="panel"><h1>ARC</h1><p>Личный медиаархив</p><form id="loginForm"><input id="password" type="password" placeholder="Пароль сайта" autocomplete="current-password" required><button>Войти</button><div class="error" id="loginError"></div></form></div></section>
-<section id="site" class="hidden"><header><div class="head"><div><h1>ARC</h1><p>Личный медиаархив</p></div><button class="secondary" id="logout">Выйти</button></div></header><main class="wrap"><div class="tools"><span id="status">Загрузка…</span><div><button class="secondary" id="favoritesOnly">♡ Избранное</button> <button id="refresh">Обновить</button></div></div><div class="grid" id="grid"></div></main></section>
+<section id="site" class="hidden">
+<header><div class="head"><div><div class="brand">ARC</div><div class="subtitle">Личный медиаархив</div></div><button class="secondary" id="logout">Выйти</button></div></header>
+<main class="wrap"><div class="tools"><span class="count" id="status">Загрузка…</span><div class="actions"><button class="secondary" id="favoritesOnly">♡ Избранное</button><button id="refresh">Обновить</button></div></div><div class="grid" id="grid"></div></main>
+</section>
 <script>
-const $=id=>document.getElementById(id), login=$('login'), site=$('site'), grid=$('grid');let mediaItems=[];let favoritesOnly=false;
+const $=id=>document.getElementById(id),login=$('login'),site=$('site'),grid=$('grid');let mediaItems=[],favoritesOnly=false;
 async function api(url,opts={}){const r=await fetch(url,{credentials:'same-origin',...opts});if(!r.ok){let msg='Ошибка запроса';try{msg=(await r.json()).detail||msg}catch{}throw Error(msg)}return r.status===204?{}:r.json()}
 function showSite(){login.classList.add('hidden');site.classList.remove('hidden');load()}
 function showLogin(){site.classList.add('hidden');login.classList.remove('hidden')}
@@ -15,10 +55,10 @@ $('loginForm').addEventListener('submit',async e=>{e.preventDefault();$('loginEr
 $('logout').onclick=async()=>{await api('/api/logout',{method:'POST'});showLogin()};
 $('refresh').onclick=load;
 $('favoritesOnly').onclick=()=>{favoritesOnly=!favoritesOnly;$('favoritesOnly').classList.toggle('active',favoritesOnly);render()};
-function humanSize(n){if(!n)return '';const u=['Б','КБ','МБ','ГБ'];let i=0;while(n>=1024&&i<u.length-1){n/=1024;i++}return n.toFixed(i?1:0)+' '+u[i]}
-function heartButton(item){const b=document.createElement('button');b.className='favorite'+(item.is_favorite?' is-favorite':'');b.type='button';b.title=item.is_favorite?'Убрать из избранного':'В избранное';b.setAttribute('aria-label',b.title);b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1.1-1.1a5.5 5.5 0 0 0-.1-7.8Z"/></svg>';b.onclick=async()=>{const next=!item.is_favorite;b.disabled=true;try{await api('/api/media/'+encodeURIComponent(item.id)+'/favorite',{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({is_favorite:next})});item.is_favorite=next;render()}catch(e){$('status').textContent='Не удалось изменить избранное: '+e.message}finally{b.disabled=false}};return b}
-function render(){const shown=mediaItems.filter(x=>!favoritesOnly||x.is_favorite);$('status').textContent=(favoritesOnly?'Избранное: ':'Файлов: ')+shown.length;if(!shown.length){grid.innerHTML='<div class="empty">'+(favoritesOnly?'В избранном пока ничего нет.':'Архив пока пуст. Отправь фото или видео своему Telegram-боту.')+'</div>';return}
-grid.replaceChildren(...shown.map(item=>{const card=document.createElement('article');card.className='item';if(item.media_type==='photo'){const img=document.createElement('img');img.src=item.url;img.loading='lazy';img.alt=item.file_name||'ARC media';card.append(img)}else if(['video','animation','video_note'].includes(item.media_type)){if(item.preview_url){const a=document.createElement('a');a.href=item.url;a.target='_blank';a.rel='noopener';a.title='Открыть оригинал';const img=document.createElement('img');img.src=item.preview_url;img.loading='lazy';img.alt='GIF-превью';a.append(img);card.append(a)}else{const v=document.createElement('video');v.src=item.url;v.controls=true;v.preload='metadata';card.append(v)}}else{const file=document.createElement('a');file.href=item.url;file.target='_blank';file.rel='noopener';file.className='file';file.textContent='↗';card.append(file)}card.append(heartButton(item));return card}))}
-async function load(){grid.innerHTML='<div class="empty">Загрузка медиатеки…</div>';try{const data=await api('/api/media?limit=200');mediaItems=data.items;render()}catch(e){if(e.message==='Требуется вход'){showLogin();return}$('status').textContent=e.message;grid.innerHTML='<div class="empty">Не удалось загрузить архив.</div>'}}
+function heartButton(item){const b=document.createElement('button');b.type='button';b.className='favorite'+(item.is_favorite?' is-favorite':'');b.title=item.is_favorite?'Убрать из избранного':'В избранное';b.setAttribute('aria-label',b.title);b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1.1-1.1a5.5 5.5 0 0 0-.1-7.8Z"/></svg>';b.onclick=async()=>{b.disabled=true;try{const next=!item.is_favorite;await api('/api/media/'+encodeURIComponent(item.id)+'/favorite',{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({is_favorite:next})});item.is_favorite=next;render()}catch(e){$('status').textContent='Ошибка избранного: '+e.message}finally{b.disabled=false}};return b}
+function makeFrame(item){const frame=document.createElement('a');frame.className='frame';frame.href=item.url;frame.target='_blank';frame.rel='noopener';frame.setAttribute('aria-label','Открыть оригинал');if(item.media_type==='photo'||item.preview_url){const img=document.createElement('img');img.src=item.media_type==='photo'?item.url:item.preview_url;img.loading='lazy';img.alt='';frame.append(img)}else{const placeholder=document.createElement('div');placeholder.className='pending';const play=document.createElement('span');play.className='play';play.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.8c0-.8.9-1.3 1.6-.9l13 7.2a1 1 0 0 1 0 1.8l-13 7.2c-.7.4-1.6-.1-1.6-.9z"/></svg>';placeholder.append(play);frame.append(placeholder)}return frame}
+function render(){const shown=mediaItems.filter(x=>!favoritesOnly||x.is_favorite);$('status').textContent=(favoritesOnly?'Избранное: ':'Файлов: ')+shown.length;if(!shown.length){grid.innerHTML='<div class="empty">'+(favoritesOnly?'В избранном пока ничего нет.':'Архив пока пуст.')+'</div>';return}grid.replaceChildren(...shown.map(item=>{const card=document.createElement('article');card.className='card';card.append(makeFrame(item),heartButton(item));return card}))}
+async function load(){grid.innerHTML='<div class="empty">Загрузка…</div>';try{const data=await api('/api/media?limit=200');mediaItems=data.items||[];render()}catch(e){if(e.message==='Требуется вход'){showLogin();return}$('status').textContent=e.message;grid.innerHTML='<div class="empty">Не удалось загрузить архив.</div>'}}
 api('/api/session').then(x=>x.authenticated?showSite():showLogin()).catch(showLogin);
-</script></body></html>
+</script>
+</body></html>
