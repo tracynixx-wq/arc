@@ -20,3 +20,6 @@ create index if not exists arc_media_group_idx on public.arc_media(media_group_i
 alter table public.arc_media enable row level security;
 -- Access is performed only by the server using the service-role key. No client policies are created.
 \ninsert into storage.buckets (id, name, public, file_size_limit)\nvalues ('arc-media', 'arc-media', false, 20971520)\non conflict (id) do update set public = false, file_size_limit = excluded.file_size_limit;\n
+insert into storage.buckets (id, name, public, file_size_limit)
+values ('arc-media', 'arc-media', false, 20971520)
+on conflict (id) do update set public = false, file_size_limit = excluded.file_size_limit;
