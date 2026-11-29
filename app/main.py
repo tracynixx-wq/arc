@@ -27,7 +27,6 @@ SESSION_SECRET = os.getenv("ARC_SESSION_SECRET", "")
 SESSION_COOKIE = "arc_session"
 BUCKET = os.getenv("SUPABASE_STORAGE_BUCKET", "arc-media")
 MAX_FILE_BYTES = int(os.getenv("MAX_FILE_BYTES", str(20 * 1024 * 1024)))
-INIT_DATA_MAX_AGE = 24 * 60 * 60
 
 app = FastAPI(title="ARC Telegram Media Ingest", version="1.0.0")
 app.mount("/static", StaticFiles(directory="app/static"), name="static")
@@ -120,6 +119,19 @@ async def store_media(message: dict[str, Any], media_type: str, item: dict[str, 
             inserted.raise_for_status()
 
 
+@app.on_event("startup")
+async def register_telegram_webhook() -> None:
+    if configured() and SITE_URL:
+        try:
+            await telegram_call("setWebhook", {
+                "url": f"{SITE_URL}/telegram/webhook",
+                "secret_token": WEBHOOK_SECRET,
+                "allowed_updates": ["message"],
+            })
+            log.info("Telegram webhook registered")
+        except Exception:
+            log.exception("Could not register Telegram webhook")
+
 @app.get("/")
 async def index() -> FileResponse:
     return FileResponse("app/static/index.html")
@@ -152,7 +164,7 @@ async def telegram_webhook(request: Request, x_telegram_bot_api_secret_token: st
         return {"ok": True}
     try:
         await store_media(message, media[0], media[1])
-        await send_message(chat_id, f"Медиа добавлено в ARC.\\nСайт: {SITE_URL}" if SITE_URL else "Медиа добавлено в ARC.")
+        await send_message(chat_id, f"Медиа добавлено в ARC.\nСайт: {SITE_URL}" if SITE_URL else "Медиа добавлено в ARC.")
     except ValueError as exc:
         await send_message(chat_id, str(exc))
     except Exception:
