@@ -1,45 +1,21 @@
 <!doctype html>
-<html lang="ru">
-<head>
-  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <meta name="theme-color" content="#111114"><title>ARC</title>
-  <script src="https://telegram.org/js/telegram-web-app.js"></script>
-  <style>
-    *{box-sizing:border-box}body{margin:0;background:#111114;color:#f5f5f7;font:15px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
-    header{position:sticky;top:0;padding:18px 16px 14px;background:#111114ee;backdrop-filter:blur(16px);z-index:2}
-    h1{font-size:23px;margin:0 0 5px}#status{color:#999;font-size:13px}.grid{padding:4px 10px 24px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-    .item{overflow:hidden;border-radius:12px;background:#202025;min-height:130px}.item img,.item video{display:block;width:100%;height:190px;object-fit:cover}
-    .meta{padding:9px;font-size:12px;color:#bbb;overflow-wrap:anywhere}.empty{padding:50px 20px;text-align:center;color:#aaa;grid-column:1/-1}
-    button{border:0;border-radius:10px;background:#7c5cff;color:white;padding:11px 15px;font-weight:600}
-  </style>
-</head>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#111114"><title>ARC — личный архив</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#111114;color:#f4f4f5;font:15px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}header{position:sticky;top:0;z-index:3;background:#111114ed;backdrop-filter:blur(16px);padding:20px max(16px,calc((100vw - 1200px)/2));border-bottom:1px solid #29292f}.head{display:flex;align-items:center;justify-content:space-between;gap:12px}h1{font-size:24px;margin:0}p{color:#999;margin:6px 0 0}.wrap{max-width:1200px;margin:auto;padding:20px 14px}.tools{display:flex;gap:10px;align-items:center;justify-content:space-between;margin-bottom:16px;flex-wrap:wrap}.tools span{color:#aaa}button,input{font:inherit;border:1px solid #36363e;border-radius:10px;padding:11px 14px;background:#202027;color:#fff}button{cursor:pointer;background:#7858f5;border:0;font-weight:600}.secondary{background:#292930}.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px}.item{background:#202027;border-radius:13px;overflow:hidden;border:1px solid #2d2d35}.item img,.item video{width:100%;height:220px;object-fit:cover;display:block;background:#151519}.file{height:220px;display:grid;place-items:center;font-size:38px;color:#aaa}.meta{padding:10px}.name{overflow-wrap:anywhere;font-size:13px}.sub{color:#999;font-size:11px;margin-top:5px}.login{min-height:100dvh;display:grid;place-items:center;padding:20px}.panel{width:min(380px,100%);background:#202027;border:1px solid #33333b;border-radius:18px;padding:24px}.panel h1{margin-bottom:8px}.panel input{width:100%;margin:16px 0 10px}.panel button{width:100%}.error{color:#ff8585;min-height:20px;font-size:13px}.empty{grid-column:1/-1;text-align:center;padding:70px 20px;color:#999}.hidden{display:none!important}@media(max-width:500px){.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.item img,.item video,.file{height:155px}.wrap{padding:14px 9px}}
+</style></head>
 <body>
-<header><h1>ARC</h1><div id="status">Загружаю медиатеку…</div></header>
-<main class="grid" id="grid"></main>
+<section id="login" class="login"><div class="panel"><h1>ARC</h1><p>Личный медиаархив</p><form id="loginForm"><input id="password" type="password" placeholder="Пароль сайта" autocomplete="current-password" required><button>Войти</button><div class="error" id="loginError"></div></form></div></section>
+<section id="site" class="hidden"><header><div class="head"><div><h1>ARC</h1><p>Личный медиаархив</p></div><button class="secondary" id="logout">Выйти</button></div></header><main class="wrap"><div class="tools"><span id="status">Загрузка…</span><button id="refresh">Обновить</button></div><div class="grid" id="grid"></div></main></section>
 <script>
-const tg=window.Telegram?.WebApp; tg?.ready(); tg?.expand();
-const statusEl=document.getElementById('status'), grid=document.getElementById('grid');
-function label(item){return item.caption || item.file_name || new Date(item.created_at).toLocaleString('ru-RU')}
-async function load(){
-  const initData=tg?.initData;
-  if(!initData){statusEl.textContent='Открой мини-приложение через Telegram-бота.';grid.innerHTML='<div class="empty">Требуется запуск из Telegram</div>';return}
-  try{
-    const response=await fetch('/api/media?limit=200',{headers:{'X-Telegram-Init-Data':initData}});
-    if(!response.ok)throw new Error(response.status===401||response.status===403?'Нет доступа. Открой приложение через своего бота.':'Не удалось загрузить медиатеку.');
-    const data=await response.json(); statusEl.textContent=data.items.length+' файлов';
-    if(!data.items.length){grid.innerHTML='<div class="empty">Пока пусто. Отправь медиа боту — оно появится здесь.</div>';return}
-    grid.replaceChildren(...data.items.map(item=>{
-      const card=document.createElement('article');card.className='item';
-      if(['photo','video','animation'].includes(item.media_type)){
-        const media=document.createElement(item.media_type==='photo'?'img':'video');
-        media.src=item.url;if(media.tagName==='VIDEO'){media.controls=true;media.playsInline=true}card.append(media);
-      }else{
-        const placeholder=document.createElement('div');placeholder.style.cssText='height:150px;display:grid;place-items:center;font-size:34px';placeholder.textContent='▤';card.append(placeholder);
-      }
-      const meta=document.createElement('div');meta.className='meta';meta.textContent=label(item);card.append(meta);return card;
-    }));
-  }catch(e){statusEl.textContent=e.message;grid.innerHTML='<div class="empty"></div>'}
-}
-load();
-</script>
-</body></html>
+const $=id=>document.getElementById(id), login=$('login'), site=$('site'), grid=$('grid');
+async function api(url,opts={}){const r=await fetch(url,{credentials:'same-origin',...opts});if(!r.ok){let msg='Ошибка запроса';try{msg=(await r.json()).detail||msg}catch{}throw Error(msg)}return r.json()}
+function showSite(){login.classList.add('hidden');site.classList.remove('hidden');load()}
+function showLogin(){site.classList.add('hidden');login.classList.remove('hidden')}
+$('loginForm').addEventListener('submit',async e=>{e.preventDefault();$('loginError').textContent='';try{await api('/api/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({password:$('password').value})});$('password').value='';showSite()}catch(err){$('loginError').textContent=err.message}});
+$('logout').onclick=async()=>{await api('/api/logout',{method:'POST'});showLogin()};
+$('refresh').onclick=load;
+function humanSize(n){if(!n)return '';const u=['Б','КБ','МБ','ГБ'];let i=0;while(n>=1024&&i<u.length-1){n/=1024;i++}return n.toFixed(i?1:0)+' '+u[i]}
+async function load(){grid.innerHTML='<div class="empty">Загрузка медиатеки…</div>';try{const data=await api('/api/media?limit=200');$('status').textContent=data.items.length+' файлов';if(!data.items.length){grid.innerHTML='<div class="empty">Архив пока пуст. Отправь фото или видео своему Telegram-боту — они появятся здесь автоматически.</div>';return}
+grid.replaceChildren(...data.items.map(item=>{const card=document.createElement('article');card.className='item';if(item.media_type==='photo'){const img=document.createElement('img');img.src=item.url;img.loading='lazy';img.alt=item.file_name||'ARC media';card.append(img)}else if(['video','animation','video_note'].includes(item.media_type)){const v=document.createElement('video');v.src=item.url;v.controls=true;v.preload='metadata';card.append(v)}else{const file=document.createElement('a');file.href=item.url;file.target='_blank';file.rel='noopener';file.className='file';file.textContent='↗';card.append(file)}const meta=document.createElement('div');meta.className='meta';const name=document.createElement('div');name.className='name';name.textContent=item.caption||item.file_name||item.media_type;const sub=document.createElement('div');sub.className='sub';sub.textContent=new Date(item.created_at).toLocaleString('ru-RU')+' · '+humanSize(item.file_size);meta.append(name,sub);card.append(meta);return card}))}catch(e){if(e.message==='Требуется вход'){showLogin();return} $('status').textContent=e.message;grid.innerHTML='<div class="empty">Не удалось загрузить архив.</div>'}}
+api('/api/session').then(x=>x.authenticated?showSite():showLogin()).catch(showLogin);
+</script></body></html>
