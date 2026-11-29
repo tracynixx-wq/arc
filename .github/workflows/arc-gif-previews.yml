@@ -1,6 +1,8 @@
 name: ARC GIF previews
 
 on:
+  push:
+    branches: [main]
   schedule:
     - cron: "*/5 * * * *"
   workflow_dispatch:
@@ -13,24 +15,38 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  generate:
+  validate:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+      - name: Validate preview worker syntax
+        run: python -m py_compile scripts/generate_previews.py
+
+  generate:
+    needs: validate
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      SUPABASE_URL: https://olgutlpnnskazmsnbgtk.supabase.co
+      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+      SUPABASE_STORAGE_BUCKET: arc-media
+      PREVIEW_SECONDS: "2.5"
+      PREVIEW_FPS: "20"
+      PREVIEW_WIDTH: "480"
+      PREVIEW_BATCH: "8"
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Skip generation until the Supabase secret is configured
+        if: ${{ env.SUPABASE_SERVICE_ROLE_KEY == '' }}
+        run: echo "GIF generation skipped: configure SUPABASE_SERVICE_ROLE_KEY in repository Actions secrets."
       - name: Install FFmpeg and Python dependencies
+        if: ${{ env.SUPABASE_SERVICE_ROLE_KEY != '' }}
         run: |
           sudo apt-get update
           sudo apt-get install -y ffmpeg
           python -m pip install --disable-pip-version-check httpx==0.28.1
       - name: Generate pending GIF previews
-        env:
-          SUPABASE_URL: https://olgutlpnnskazmsnbgtk.supabase.co
-          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
-          SUPABASE_STORAGE_BUCKET: arc-media
-          PREVIEW_SECONDS: "2.5"
-          PREVIEW_FPS: "20"
-          PREVIEW_WIDTH: "480"
-          PREVIEW_BATCH: "8"
+        if: ${{ env.SUPABASE_SERVICE_ROLE_KEY != '' }}
         run: python scripts/generate_previews.py
