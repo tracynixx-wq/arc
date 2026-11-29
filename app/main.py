@@ -10,7 +10,7 @@ from urllib.parse import parse_qsl, quote
 
 import httpx
 from fastapi import FastAPI, Header, HTTPException, Request
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 logging.basicConfig(level=os.getenv("LOG_LEVEL", "INFO"))
@@ -21,7 +21,10 @@ WEBHOOK_SECRET = os.getenv("TELEGRAM_WEBHOOK_SECRET", "")
 OWNER_ID = int(os.getenv("TELEGRAM_OWNER_ID", "0") or "0")
 SUPABASE_URL = os.getenv("SUPABASE_URL", "").rstrip("/")
 SUPABASE_KEY = os.getenv("SUPABASE_SERVICE_ROLE_KEY", "")
-MINI_APP_URL = os.getenv("MINI_APP_URL", "").rstrip("/")
+SITE_URL = os.getenv("SITE_URL", "").rstrip("/")
+SITE_PASSWORD = os.getenv("ARC_SITE_PASSWORD", "")
+SESSION_SECRET = os.getenv("ARC_SESSION_SECRET", "")
+SESSION_COOKIE = "arc_session"
 BUCKET = os.getenv("SUPABASE_STORAGE_BUCKET", "arc-media")
 MAX_FILE_BYTES = int(os.getenv("MAX_FILE_BYTES", str(20 * 1024 * 1024)))
 INIT_DATA_MAX_AGE = 24 * 60 * 60
@@ -31,7 +34,7 @@ app.mount("/static", StaticFiles(directory="app/static"), name="static")
 
 
 def configured() -> bool:
-    return all((BOT_TOKEN, WEBHOOK_SECRET, OWNER_ID, SUPABASE_URL, SUPABASE_KEY))
+    return all((BOT_TOKEN, WEBHOOK_SECRET, OWNER_ID, SUPABASE_URL, SUPABASE_KEY, SITE_PASSWORD, SESSION_SECRET))
 
 
 def telegram_headers() -> dict[str, str]:
@@ -58,13 +61,8 @@ async def telegram_call(method: str, payload: dict[str, Any]) -> dict[str, Any]:
         return data["result"]
 
 
-async def send_message(chat_id: int, text: str, with_app: bool = False) -> None:
-    payload: dict[str, Any] = {"chat_id": chat_id, "text": text}
-    if with_app and MINI_APP_URL:
-        payload["reply_markup"] = {
-            "inline_keyboard": [[{"text": "Открыть ARC", "web_app": {"url": MINI_APP_URL}}]]
-        }
-    await telegram_call("sendMessage", payload)
+async def send_message(chat_id: int, text: str) -> None:
+    await telegram_call("sendMessage", {"chat_id": chat_id, "text": text})
 
 
 def extract_media(message: dict[str, Any]) -> tuple[str, dict[str, Any]] | None:
@@ -122,32 +120,6 @@ async def store_media(message: dict[str, Any], media_type: str, item: dict[str, 
             inserted.raise_for_status()
 
 
-def validate_init_data(init_data: str) -> int:
-    if not BOT_TOKEN or not init_data:
-        raise HTTPException(401, "Telegram authorization required")
-    try:
-        pairs = dict(parse_qsl(init_data, keep_blank_values=True))
-        received_hash = pairs.pop("hash")
-        auth_date = int(pairs["auth_date"])
-    except (ValueError, KeyError):
-        raise HTTPException(401, "Invalid Telegram initData")
-    if abs(int(time.time()) - auth_date) > INIT_DATA_MAX_AGE:
-        raise HTTPException(401, "Telegram session expired")
-    check_string = "\n".join(f"{key}={value}" for key, value in sorted(pairs.items()))
-    secret = hmac.new(b"WebAppData", BOT_TOKEN.encode(), hashlib.sha256).digest()
-    expected = hmac.new(secret, check_string.encode(), hashlib.sha256).hexdigest()
-    if not hmac.compare_digest(expected, received_hash):
-        raise HTTPException(401, "Invalid Telegram signature")
-    try:
-        user = json.loads(pairs["user"])
-        user_id = int(user["id"])
-    except (KeyError, ValueError, TypeError, json.JSONDecodeError):
-        raise HTTPException(401, "Invalid Telegram user")
-    if user_id != OWNER_ID:
-        raise HTTPException(403, "Access denied")
-    return user_id
-
-
 @app.get("/")
 async def index() -> FileResponse:
     return FileResponse("app/static/index.html")
@@ -180,7 +152,7 @@ async def telegram_webhook(request: Request, x_telegram_bot_api_secret_token: st
         return {"ok": True}
     try:
         await store_media(message, media[0], media[1])
-        await send_message(chat_id, "Медиа добавлено в ARC.", with_app=True)
+        await send_message(chat_id, f"Медиа добавлено в ARC.\\nСайт: {SITE_URL}" if SITE_URL else "Медиа добавлено в ARC.")
     except ValueError as exc:
         await send_message(chat_id, str(exc))
     except Exception:
@@ -189,19 +161,56 @@ async def telegram_webhook(request: Request, x_telegram_bot_api_secret_token: st
     return {"ok": True}
 
 
+
+def make_session() -> str:
+    issued = str(int(time.time()))
+    signature = hmac.new(SESSION_SECRET.encode(), issued.encode(), hashlib.sha256).hexdigest()
+    return f"{issued}.{signature}"
+
+
+def valid_session(value: str | None) -> bool:
+    if not value or "." not in value:
+        return False
+    issued, signature = value.split(".", 1)
+    if not issued.isdigit() or abs(int(time.time()) - int(issued)) > 7 * 24 * 60 * 60:
+        return False
+    expected = hmac.new(SESSION_SECRET.encode(), issued.encode(), hashlib.sha256).hexdigest()
+    return hmac.compare_digest(expected, signature)
+
+
+@app.post("/api/login")
+async def login(request: Request):
+    body = await request.json()
+    supplied = str(body.get("password", ""))
+    if not hmac.compare_digest(supplied, SITE_PASSWORD):
+        raise HTTPException(401, "Неверный пароль")
+    response = JSONResponse({"ok": True})
+    response.set_cookie(SESSION_COOKIE, make_session(), httponly=True, secure=True, samesite="strict", max_age=604800, path="/")
+    return response
+
+
+@app.post("/api/logout")
+async def logout():
+    response = JSONResponse({"ok": True})
+    response.delete_cookie(SESSION_COOKIE, path="/")
+    return response
+
+
+@app.get("/api/session")
+async def session_check(request: Request):
+    return {"authenticated": valid_session(request.cookies.get(SESSION_COOKIE))}
+
+
 @app.get("/api/media")
-async def list_media(
-    request: Request,
-    x_telegram_init_data: str | None = Header(default=None),
-    limit: int = 100,
-):
-    owner_id = validate_init_data(x_telegram_init_data or "")
+async def list_media(request: Request, limit: int = 100):
+    if not valid_session(request.cookies.get(SESSION_COOKIE)):
+        raise HTTPException(401, "Требуется вход")
     limit = max(1, min(limit, 200))
     async with httpx.AsyncClient(timeout=30) as client:
         response = await client.get(
             f"{SUPABASE_URL}/rest/v1/arc_media",
             headers=supabase_headers(),
-            params={"owner_telegram_id": f"eq.{owner_id}", "select": "*", "order": "created_at.desc", "limit": str(limit)},
+            params={"owner_telegram_id": f"eq.{OWNER_ID}", "select": "*", "order": "created_at.desc", "limit": str(limit)},
         )
         response.raise_for_status()
         rows = response.json()
@@ -218,10 +227,3 @@ async def list_media(
             row.pop("telegram_chat_id", None)
             row.pop("owner_telegram_id", None)
         return {"items": rows}
-
-
-@app.post("/telegram/set-webhook")
-async def set_webhook(request: Request):
-    # This endpoint is intentionally disabled: configure the webhook once using the
-    # documented Telegram setWebhook call, keeping the bot token outside the repo.
-    raise HTTPException(410, "Set the webhook from the deployment environment; see README.md")
