@@ -26,7 +26,7 @@ jobs:
           python -m pip install --disable-pip-version-check httpx==0.28.1
       - name: Generate pending GIF previews
         env:
-          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_URL: https://olgutlpnnskazmsnbgtk.supabase.co
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
           SUPABASE_STORAGE_BUCKET: arc-media
           PREVIEW_SECONDS: "2.5"
