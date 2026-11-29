@@ -1,0 +1,36 @@
+name: ARC GIF previews
+
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: arc-gif-previews
+  cancel-in-progress: false
+
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Install FFmpeg and Python dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+          python -m pip install --disable-pip-version-check httpx==0.28.1
+      - name: Generate pending GIF previews
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          SUPABASE_STORAGE_BUCKET: arc-media
+          PREVIEW_SECONDS: "2.5"
+          PREVIEW_FPS: "20"
+          PREVIEW_WIDTH: "480"
+          PREVIEW_BATCH: "8"
+        run: python scripts/generate_previews.py
