@@ -1,6 +1,6 @@
 services:
   - type: web
-    name: arc-telegram-ingest
+    name: arc-private-site
     runtime: docker
     plan: free
     region: frankfurt
@@ -11,12 +11,20 @@ services:
       - key: TELEGRAM_BOT_TOKEN
         sync: false
       - key: TELEGRAM_WEBHOOK_SECRET
-        generateValue: true
+        sync: false
       - key: TELEGRAM_OWNER_ID
-        sync: false
+        value: "9215131517"
       - key: SUPABASE_URL
-        sync: false
+        value: "https://olgutlpnnskazmsnbgtk.supabase.co"
       - key: SUPABASE_SERVICE_ROLE_KEY
         sync: false
-      - key: MINI_APP_URL
+      - key: SITE_URL
         sync: false
+      - key: ARC_SITE_PASSWORD
+        sync: false
+      - key: ARC_SESSION_SECRET
+        sync: false
+      - key: SUPABASE_STORAGE_BUCKET
+        value: "arc-media"
+      - key: MAX_FILE_BYTES
+        value: "20971520"
