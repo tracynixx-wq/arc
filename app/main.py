@@ -104,6 +104,7 @@ async def store_media(message: dict[str, Any], media_type: str, item: dict[str, 
             "telegram_message_id": message["message_id"],
             "telegram_chat_id": message["chat"]["id"],
             "media_group_id": message.get("media_group_id"),
+            "preview_status": "pending" if media_type in ("video", "animation", "video_note") else "skipped",
         }
         inserted = await client.post(
             f"{SUPABASE_URL}/rest/v1/arc_media",
@@ -171,16 +172,19 @@ async def telegram_webhook(request: Request, x_telegram_bot_api_secret_token: st
         return {"ok": True}
 
     sender_id = message.get("from", {}).get("id")
+    ingest_ok = True
     if sender_id == OWNER_ID:
         media = extract_media(message)
         if media:
             try:
                 await store_media(message, media[0], media[1])
             except Exception:
+                ingest_ok = False
                 log.exception("Failed to ingest Telegram media")
 
-    # Delete every other incoming message, including messages from non-owners.
-    await delete_telegram_message(chat_id, message_id)
+    # Keep a failed upload in chat so the owner can retry; delete all other incoming messages.
+    if ingest_ok:
+        await delete_telegram_message(chat_id, message_id)
     return {"ok": True}
 
 
@@ -264,6 +268,16 @@ async def list_media(request: Request, limit: int = 100):
             signed.raise_for_status()
             signed_path = signed.json().get("signedURL") or signed.json().get("signedUrl")
             row["url"] = f"{SUPABASE_URL}/storage/v1{signed_path}" if signed_path and signed_path.startswith("/") else f"{SUPABASE_URL}{signed_path}"
+            row["preview_url"] = None
+            if row.get("preview_path") and row.get("preview_status") == "ready":
+                preview = await client.post(
+                    f"{SUPABASE_URL}/storage/v1/object/sign/{BUCKET}/{quote(row['preview_path'], safe='/')}",
+                    headers=supabase_headers({"Content-Type": "application/json"}),
+                    json={"expiresIn": 3600},
+                )
+                preview.raise_for_status()
+                preview_path = preview.json().get("signedURL") or preview.json().get("signedUrl")
+                row["preview_url"] = f"{SUPABASE_URL}/storage/v1{preview_path}" if preview_path and preview_path.startswith("/") else f"{SUPABASE_URL}{preview_path}"
             row.pop("telegram_file_id", None)
             row.pop("telegram_chat_id", None)
             row.pop("owner_telegram_id", None)
