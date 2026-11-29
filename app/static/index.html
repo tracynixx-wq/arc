@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#111114"><title>ARC</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    *{box-sizing:border-box}body{margin:0;background:#111114;color:#f5f5f7;font:15px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+    header{position:sticky;top:0;padding:18px 16px 14px;background:#111114ee;backdrop-filter:blur(16px);z-index:2}
+    h1{font-size:23px;margin:0 0 5px}#status{color:#999;font-size:13px}.grid{padding:4px 10px 24px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+    .item{overflow:hidden;border-radius:12px;background:#202025;min-height:130px}.item img,.item video{display:block;width:100%;height:190px;object-fit:cover}
+    .meta{padding:9px;font-size:12px;color:#bbb;overflow-wrap:anywhere}.empty{padding:50px 20px;text-align:center;color:#aaa;grid-column:1/-1}
+    button{border:0;border-radius:10px;background:#7c5cff;color:white;padding:11px 15px;font-weight:600}
+  </style>
+</head>
+<body>
+<header><h1>ARC</h1><div id="status">Загружаю медиатеку…</div></header>
+<main class="grid" id="grid"></main>
+<script>
+const tg=window.Telegram?.WebApp; tg?.ready(); tg?.expand();
+const statusEl=document.getElementById('status'), grid=document.getElementById('grid');
+function label(item){return item.caption || item.file_name || new Date(item.created_at).toLocaleString('ru-RU')}
+async function load(){
+  const initData=tg?.initData;
+  if(!initData){statusEl.textContent='Открой мини-приложение через Telegram-бота.';grid.innerHTML='<div class="empty">Требуется запуск из Telegram</div>';return}
+  try{
+    const response=await fetch('/api/media?limit=200',{headers:{'X-Telegram-Init-Data':initData}});
+    if(!response.ok)throw new Error(response.status===401||response.status===403?'Нет доступа. Открой приложение через своего бота.':'Не удалось загрузить медиатеку.');
+    const data=await response.json(); statusEl.textContent=data.items.length+' файлов';
+    if(!data.items.length){grid.innerHTML='<div class="empty">Пока пусто. Отправь медиа боту — оно появится здесь.</div>';return}
+    grid.replaceChildren(...data.items.map(item=>{
+      const card=document.createElement('article');card.className='item';
+      if(['photo','video','animation'].includes(item.media_type)){
+        const media=document.createElement(item.media_type==='photo'?'img':'video');
+        media.src=item.url;if(media.tagName==='VIDEO'){media.controls=true;media.playsInline=true}card.append(media);
+      }else{
+        const placeholder=document.createElement('div');placeholder.style.cssText='height:150px;display:grid;place-items:center;font-size:34px';placeholder.textContent='▤';card.append(placeholder);
+      }
+      const meta=document.createElement('div');meta.className='meta';meta.textContent=label(item);card.append(meta);return card;
+    }));
+  }catch(e){statusEl.textContent=e.message;grid.innerHTML='<div class="empty"></div>'}
+}
+load();
+</script>
+</body></html>
