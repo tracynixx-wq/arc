@@ -1,0 +1,30 @@
+services:
+  - type: web
+    name: arc-private-site
+    runtime: docker
+    plan: free
+    region: frankfurt
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /health
+    envVars:
+      - key: TELEGRAM_BOT_TOKEN
+        sync: false
+      - key: TELEGRAM_WEBHOOK_SECRET
+        sync: false
+      - key: TELEGRAM_OWNER_ID
+        value: "9215131517"
+      - key: SUPABASE_URL
+        value: "https://olgutlpnnskazmsnbgtk.supabase.co"
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
+      - key: SITE_URL
+        sync: false
+      - key: ARC_SITE_PASSWORD
+        sync: false
+      - key: ARC_SESSION_SECRET
+        sync: false
+      - key: SUPABASE_STORAGE_BUCKET
+        value: "arc-media"
+      - key: MAX_FILE_BYTES
+        value: "20971520"
