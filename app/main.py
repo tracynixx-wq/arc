@@ -6,7 +6,7 @@ import os
 import time
 import uuid
 from typing import Any
-from urllib.parse import quote, urlencode
+from urllib.parse import parse_qsl, quote
 
 import httpx
 from fastapi import FastAPI, Header, HTTPException, Request
@@ -126,7 +126,7 @@ def validate_init_data(init_data: str) -> int:
     if not BOT_TOKEN or not init_data:
         raise HTTPException(401, "Telegram authorization required")
     try:
-        pairs = dict(part.split("=", 1) for part in init_data.split("&") if "=" in part)
+        pairs = dict(parse_qsl(init_data, keep_blank_values=True))
         received_hash = pairs.pop("hash")
         auth_date = int(pairs["auth_date"])
     except (ValueError, KeyError):
