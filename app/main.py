@@ -184,6 +184,25 @@ async def telegram_webhook(request: Request, x_telegram_bot_api_secret_token: st
     return {"ok": True}
 
 
+@app.patch("/api/media/{media_id}/favorite")
+async def set_favorite(media_id: str, request: Request):
+    if not valid_session(request.cookies.get(SESSION_COOKIE)):
+        raise HTTPException(401, "Требуется вход")
+    body = await request.json()
+    favorite = body.get("is_favorite")
+    if not isinstance(favorite, bool):
+        raise HTTPException(400, "Ожидается булево значение is_favorite")
+    async with httpx.AsyncClient(timeout=20) as client:
+        response = await client.patch(
+            f"{SUPABASE_URL}/rest/v1/arc_media",
+            headers=supabase_headers({"Content-Type": "application/json", "Prefer": "return=minimal"}),
+            params={"id": f"eq.{media_id}", "owner_telegram_id": f"eq.{OWNER_ID}"},
+            json={"is_favorite": favorite},
+        )
+        response.raise_for_status()
+    return {"ok": True, "is_favorite": favorite}
+
+
 def make_session() -> str:
     issued = str(int(time.time()))
     signature = hmac.new(SESSION_SECRET.encode(), issued.encode(), hashlib.sha256).hexdigest()
