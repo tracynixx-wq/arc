@@ -164,10 +164,9 @@ async def telegram_webhook(request: Request, x_telegram_bot_api_secret_token: st
     chat_id = message.get("chat", {}).get("id")
     message_id = message.get("message_id")
     text_value = (message.get("text") or "").strip()
-    # Keep the user's /start command as the single persistent chat message.
+    # /start is the only message intentionally kept in the chat.
     if text_value == "/start" or text_value.startswith("/start "):
         return {"ok": True}
-
     if not chat_id or not message_id:
         return {"ok": True}
 
@@ -179,28 +178,10 @@ async def telegram_webhook(request: Request, x_telegram_bot_api_secret_token: st
                 await store_media(message, media[0], media[1])
             except Exception:
                 log.exception("Failed to ingest Telegram media")
-        # No bot replies: remove the incoming message after processing to keep the chat clean.
+
+    # Delete every other incoming message, including messages from non-owners.
     await delete_telegram_message(chat_id, message_id)
     return {"ok": True}
-
-
-@app.patch("/api/media/{media_id}/favorite")
-async def set_favorite(media_id: str, request: Request):
-    if not valid_session(request.cookies.get(SESSION_COOKIE)):
-        raise HTTPException(401, "Требуется вход")
-    body = await request.json()
-    favorite = body.get("is_favorite")
-    if not isinstance(favorite, bool):
-        raise HTTPException(400, "Ожидается булево значение is_favorite")
-    async with httpx.AsyncClient(timeout=20) as client:
-        response = await client.patch(
-            f"{SUPABASE_URL}/rest/v1/arc_media",
-            headers=supabase_headers({"Content-Type": "application/json", "Prefer": "return=minimal"}),
-            params={"id": f"eq.{media_id}", "owner_telegram_id": f"eq.{OWNER_ID}"},
-            json={"is_favorite": favorite},
-        )
-        response.raise_for_status()
-    return {"ok": True, "is_favorite": favorite}
 
 
 def make_session() -> str:
