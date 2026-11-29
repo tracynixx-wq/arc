@@ -1,50 +1,34 @@
-# ARC Telegram Media Ingest
+# ARC — private media archive
 
-A Telegram webhook service that accepts media from the configured owner, stores the binary in Supabase Storage, writes metadata to Postgres, and opens a Telegram Mini App gallery.
+Telegram bot → private Supabase Storage → personal website gallery.
 
-## Supported media
-Photos, videos, animations/GIFs, documents, audio, voice messages and video notes. Albums are accepted as individual Telegram updates and remain grouped by `media_group_id`.
+## Behaviour
+- Send a photo, video, GIF/animation, document, audio, voice message or video note to the Telegram bot.
+- The service downloads the original from Telegram, stores it in the private `arc-media` bucket and writes metadata to Postgres.
+- The bot replies with the personal website URL after a successful upload.
+- The website is a normal responsive website, not a Telegram Mini App. It uses a password login and an HttpOnly, Secure, SameSite cookie.
+- Media URLs are signed for one hour and are only returned after website authentication.
 
-## Required configuration
-Set these as Render environment variables (never commit real values):
-- `TELEGRAM_BOT_TOKEN` — token from BotFather.
-- `TELEGRAM_WEBHOOK_SECRET` — random secret used by Telegram's webhook header.
-- `TELEGRAM_OWNER_ID` — numeric Telegram user ID allowed to upload and view the library.
-- `SUPABASE_URL`
-- `SUPABASE_SERVICE_ROLE_KEY` — server-side only; never expose to the browser.
-- `MINI_APP_URL` — public HTTPS URL of this service, e.g. `https://<service>.onrender.com/`.
-- Optional: `SUPABASE_STORAGE_BUCKET=arc-media`, `MAX_FILE_BYTES=20971520`.
+## Render environment
+Set these variables on the Render web service:
+- `TELEGRAM_BOT_TOKEN`: a fresh bot token from BotFather (do not reuse a token that was previously shared in chat).
+- `TELEGRAM_WEBHOOK_SECRET`: a random secret string.
+- `TELEGRAM_OWNER_ID`: `9215131517`.
+- `SUPABASE_URL`: `https://olgutlpnnskazmsnbgtk.supabase.co`.
+- `SUPABASE_SERVICE_ROLE_KEY`: service-role key for this Supabase project; server-side only.
+- `SITE_URL`: exact HTTPS URL of the deployed Render service.
+- `ARC_SITE_PASSWORD`: a strong password for the personal website.
+- `ARC_SESSION_SECRET`: a separate long random secret for signing login cookies.
+- `SUPABASE_STORAGE_BUCKET`: `arc-media`.
+- `MAX_FILE_BYTES`: `20971520` (20 MiB).
 
-## Supabase setup
-1. Create a private Storage bucket named `arc-media`.
-2. Apply `supabase/migrations/202611290001_arc_media.sql`.
-3. Keep the service-role key only in Render environment variables.
+The service registers the Telegram webhook on startup when all required settings are present. Do not place tokens or passwords in GitHub.
 
-## Deploy and connect Telegram
-1. Deploy this repository/branch on Render as a Docker web service.
-2. Add the environment variables above.
-3. Set the Telegram webhook once (replace placeholders locally; do not commit the URL or token):
+## Supabase
+Apply `supabase/migrations/202611290001_arc_media.sql`. It creates the private metadata table and private Storage bucket.
 
-```bash
-curl -X POST "https://api.telegram.org/bot$TELEGRAM_BOT_TOKEN/setWebhook" \
-  -d "url=$MINI_APP_URL/telegram/webhook" \
-  -d "secret_token=$TELEGRAM_WEBHOOK_SECRET"
-```
+## Deploy
+Create a Render Docker web service from branch `feature/telegram-media-ingest`. The included `render.yaml` describes the service. Configure the environment variables above, deploy, then open the service URL and sign in.
 
-4. In BotFather, configure the Mini App domain to the deployed HTTPS host. The bot replies with an **Открыть ARC** Web App button after successful uploads.
-5. Open the bot and send a test photo. Confirm it appears in the Mini App.
-
-## Security
-- Webhook requests require Telegram's secret-token header.
-- Only `TELEGRAM_OWNER_ID` can upload or read media.
-- Mini App requests validate Telegram `initData` HMAC and reject stale sessions.
-- Supabase service-role credentials and Telegram bot token stay server-side.
-- Storage objects are private; the API issues one-hour signed URLs after authorization.
-
-## Local run
-```bash
-pip install -r requirements.txt
-uvicorn app.main:app --reload --port 10000
-``
-
-Run the SQL migration and set the environment variables before testing upload/API routes.
+## Health check
+`GET /health` returns the service status and whether required configuration is present.
